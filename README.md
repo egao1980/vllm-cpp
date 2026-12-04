@@ -25,6 +25,8 @@ User-mode CUDA runtime (`libcudart` / `libcublas` / `libcublasLt`) is staged nex
     (vllm-cpp:free-engine e)))
 ```
 
+`load-engine` sizes the KV pool with `:num-blocks` (exact; one block is the null block) or `:kv-cache-memory-bytes`; with neither it is 256 blocks of `:block-size` 32, 8192 tokens, so a longer `:max-model-len` needs one of them (0.2.3, #20). Also `:kv-cache-dtype` ("auto" | "fp8"), `:enable-prefix-caching` (:default | :on | :off) and `:max-num-batched-tokens`.
+
 Chat is engine-side (`vllm_chat` — OpenAI `/v1/chat/completions` JSON in/out).
 `vllm-cpp:embed` is the pooling/`vllm_embed` entry (text engines refuse).
 llm-protocol lives in [`llm-backend-vllm-cpp`](https://github.com/egao1980/llm-backend-vllm-cpp).
