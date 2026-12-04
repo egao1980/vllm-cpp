@@ -55,10 +55,12 @@
   (ok (member (vllm-cpp:vllm-available-p) '(t nil))))
 
 (deftest load-engine-without-model
-  (if (vllm-cpp:vllm-available-p)
-      (ok (signals (vllm-cpp:load-engine :model-path nil)
-                   'vllm-cpp:vllm-missing-model))
-      (skip "libvllm not present")))
+  (cond ((not (vllm-cpp:vllm-available-p)) (skip "libvllm not present"))
+        ;; an omitted :model-path falls back to these
+        ((or (uiop:getenv "VLLM_MODEL_PATH") (uiop:getenv "VLLM_CPP_MODEL"))
+         (skip "VLLM_MODEL_PATH / VLLM_CPP_MODEL is set"))
+        (t (ok (signals (vllm-cpp:load-engine :model-path nil)
+                        'vllm-cpp:vllm-missing-model)))))
 
 (deftest embed-rejects-non-engine
   (ok (signals (vllm-cpp:embed "not-an-engine" "hi")
@@ -101,4 +103,30 @@
                 (ok (stringp text))
                 (ok (plusp (length text)))
                 (ok (or (null reason) (stringp reason))))
+           (vllm-cpp:free-engine e)))))))
+
+;;; vllm-cpp#20: the KV pool and prefix-caching keys of LOAD-ENGINE.
+
+(deftest prefix-caching-codes
+  (ok (= 0 (vllm-cpp::%prefix-caching-code nil)))
+  (ok (= 0 (vllm-cpp::%prefix-caching-code :default)))
+  (ok (= 1 (vllm-cpp::%prefix-caching-code t)))
+  (ok (= 1 (vllm-cpp::%prefix-caching-code :on)))
+  (ok (= 2 (vllm-cpp::%prefix-caching-code :off)))
+  (ok (signals (vllm-cpp::%prefix-caching-code :maybe) 'vllm-cpp:vllm-error)))
+
+(deftest live-kv-pool-beyond-8192
+  (let ((path (uiop:getenv "VLLM_MODEL_PATH")))
+    (cond
+      ((not (vllm-cpp:vllm-available-p))
+       (skip "libvllm not present"))
+      ((or (null path) (zerop (length path)))
+       (skip "set VLLM_MODEL_PATH for a live load"))
+      (t
+       ;; 256 default blocks hold 8192 tokens: a 16384 context needs the pool
+       ;; sized by NUM-BLOCKS (512 of 32 tokens, plus the null block).
+       (let ((e (vllm-cpp:load-engine :model-path path :max-model-len 16384
+                                      :num-blocks 513 :enable-prefix-caching :on)))
+         (unwind-protect
+              (ok (stringp (vllm-cpp:complete e "Reply with pong." :temperature 0 :max-tokens 8)))
            (vllm-cpp:free-engine e)))))))

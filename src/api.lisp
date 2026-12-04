@@ -59,12 +59,29 @@
 (defun %finalize-engine (engine)
   (ignore-errors (free-engine engine)))
 
+(defun %prefix-caching-code (value)
+  (case value
+    ((nil :default) 0)
+    ((t :on) 1)
+    (:off 2)
+    (t (error 'vllm-error
+              :message (format nil "enable-prefix-caching: :default, :on (T) or :off, not ~s"
+                               value)))))
+
 (defun load-engine (&key model-path device tokenizer-config-path
                       tool-parser reasoning-parser speculative-config
                       scheduling-policy max-model-len max-num-seqs
-                      gpu-memory-utilization)
+                      gpu-memory-utilization
+                      block-size num-blocks kv-cache-memory-bytes kv-cache-dtype
+                      enable-prefix-caching max-num-batched-tokens)
   "Load a text engine. DEVICE is :auto / :cpu / :cuda (ABI v14).
-   Omitted DEVICE uses DEFAULT-DEVICE (CUDA on the published linux/amd64 overlay)."
+   Omitted DEVICE uses DEFAULT-DEVICE (CUDA on the published linux/amd64 overlay).
+   The KV pool: NUM-BLOCKS (an exact block count) wins over
+   KV-CACHE-MEMORY-BYTES (a byte budget); with neither it is 256 blocks of
+   BLOCK-SIZE (default 32) tokens, 8192 tokens, whatever MAX-MODEL-LEN says.
+   KV-CACHE-DTYPE is \"auto\" (the model's) or \"fp8\". ENABLE-PREFIX-CACHING:
+   :default (the model's), :on (or T) or :off. MAX-NUM-BATCHED-TOKENS: the
+   chunked-prefill budget per step."
   (ensure-vllm)
   (let ((path (or model-path (%env "VLLM_MODEL_PATH") (%env "VLLM_CPP_MODEL")))
         (resolved (or device (default-device))))
@@ -87,7 +104,20 @@
         (when gpu-memory-utilization
           (setf (foreign-slot-value params '(:struct vllm-model-params) 'gpu-memory-utilization)
                 (float gpu-memory-utilization 1d0)))
+        (when block-size
+          (setf (foreign-slot-value params '(:struct vllm-model-params) 'block-size) block-size))
+        (when num-blocks
+          (setf (foreign-slot-value params '(:struct vllm-model-params) 'num-blocks) num-blocks))
+        (when kv-cache-memory-bytes
+          (setf (foreign-slot-value params '(:struct vllm-model-params) 'kv-cache-memory-bytes)
+                kv-cache-memory-bytes))
+        (when max-num-batched-tokens
+          (setf (foreign-slot-value params '(:struct vllm-model-params) 'max-num-batched-tokens)
+                max-num-batched-tokens))
+        (setf (foreign-slot-value params '(:struct vllm-model-params) 'enable-prefix-caching)
+              (%prefix-caching-code enable-prefix-caching))
         (with-foreign-strings ((c-tok (or tokenizer-config-path ""))
+                               (c-kv-dtype (or kv-cache-dtype ""))
                                (c-tool (or tool-parser ""))
                                (c-reason (or reasoning-parser ""))
                                (c-spec (or speculative-config ""))
@@ -107,6 +137,9 @@
           (when scheduling-policy
             (setf (foreign-slot-value params '(:struct vllm-model-params) 'scheduling-policy)
                   c-sched))
+          (when kv-cache-dtype
+            (setf (foreign-slot-value params '(:struct vllm-model-params) 'kv-cache-dtype)
+                  c-kv-dtype))
           (with-foreign-object (out :pointer)
             (setf (mem-ref out :pointer) (null-pointer))
             (%check (%engine-load params out) "vllm_engine_load")
