@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Upstream | https://github.com/mudler/vllm.cpp |
+| Upstream | https://github.com/localai-org/vllm.cpp |
 | Path | `include/vllm.h` |
 | ABI | `VLLM_ABI_VERSION 23` |
 | SPDX | Apache-2.0 |
