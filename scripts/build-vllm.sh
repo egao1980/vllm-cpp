@@ -76,6 +76,14 @@ else
          git -C "$SRC" checkout --force FETCH_HEAD; }
 fi
 
+# Carried upstream fixes (patches/*.patch, each says when to drop it).
+shopt -s nullglob
+for p in "$ROOT"/patches/*.patch; do
+  echo "==> apply $(basename "$p")"
+  git -C "$SRC" apply --whitespace=nowarn "$p"
+done
+shopt -u nullglob
+
 cmake_args=(
   -DCMAKE_BUILD_TYPE=Release
   -DBUILD_SHARED_LIBS=ON

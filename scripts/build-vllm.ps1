@@ -33,6 +33,13 @@ if (Test-Path (Join-Path $Src ".git")) {
     }
 }
 
+# Carried upstream fixes (patches/*.patch, each says when to drop it).
+foreach ($patch in (Get-ChildItem -Path (Join-Path $Root "patches") -Filter "*.patch" -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
+    Write-Host "==> apply $($patch.Name)"
+    git -C $Src apply --whitespace=nowarn $patch.FullName
+    if ($LASTEXITCODE -ne 0) { throw "git apply $($patch.Name) failed: $LASTEXITCODE" }
+}
+
 Write-Host "==> cmake vllm.cpp $Ref flavor=cpu (MSVC /MT) -> $Out"
 $cmakeArgs = @(
     "-S", $Src,
