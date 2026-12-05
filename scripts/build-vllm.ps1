@@ -1,4 +1,4 @@
-# Build mudler/vllm.cpp shared C ABI (vllm.dll) into lib/windows-amd64/.
+# Build localai-org/vllm.cpp shared C ABI (vllm.dll) into lib/windows-amd64/.
 # Published windows/amd64 overlay is CPU (MSVC /MT). CUDA Windows is not a
 # vllm.cpp release target; if it ever is, it becomes THIS overlay (os-arch only).
 # Env: VLLM_CPP_REF, DEST_DIR, JOBS
@@ -8,7 +8,7 @@ Set-StrictMode -Version Latest
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Ref = if ($env:VLLM_CPP_REF) { $env:VLLM_CPP_REF } else { "main" }
 $Jobs = if ($env:JOBS) { [int]$env:JOBS } else { [Environment]::ProcessorCount }
-$SrcUrl = "https://github.com/mudler/vllm.cpp.git"
+$SrcUrl = "https://github.com/localai-org/vllm.cpp.git"
 $Out = if ($env:DEST_DIR) { $env:DEST_DIR } else { Join-Path $Root "lib\windows-amd64" }
 $Src = Join-Path $Root "build\vllm.cpp"
 $Build = Join-Path $Root "build\windows-amd64-cpu"
@@ -16,6 +16,7 @@ $Inject = Join-Path $Root "scripts\windows-msvc-wholearchive.cmake"
 
 New-Item -ItemType Directory -Force -Path (Join-Path $Root "build") | Out-Null
 if (Test-Path (Join-Path $Src ".git")) {
+    git -C $Src remote set-url origin $SrcUrl
     git -C $Src fetch --depth 1 origin $Ref
     if ($LASTEXITCODE -ne 0) { throw "git fetch failed: $LASTEXITCODE" }
     git -C $Src checkout --force FETCH_HEAD

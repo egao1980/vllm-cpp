@@ -1,6 +1,6 @@
 # vllm-cpp
 
-CFFI + native overlays for [`mudler/vllm.cpp`](https://github.com/mudler/vllm.cpp) (`libvllm`, C ABI `VLLM_ABI_VERSION` 30, upstream pinned at 2a2059c). Not the LLM protocol.
+CFFI + native overlays for [`localai-org/vllm.cpp`](https://github.com/localai-org/vllm.cpp) (`libvllm`, C ABI `VLLM_ABI_VERSION` 30, upstream pinned at 2a2059c). Not the LLM protocol.
 
 Carried upstream fixes live in `patches/*.patch`; the build scripts apply them after checking out the pin. Each header names its upstream PR and says when to drop it. 0.2.4: [vllm.cpp#3363](https://github.com/localai-org/vllm.cpp/pull/3363), eos/bos from `tokenizer_config.json`, so a Qwen tool-call turn stops after its call.
 

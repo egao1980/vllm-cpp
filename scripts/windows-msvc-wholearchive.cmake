@@ -1,9 +1,9 @@
 # CMAKE_PROJECT_INCLUDE hook. Upstream force-links the static `vllm` archive on
 # Apple (-force_load) and UNIX (--whole-archive) so C ABI + registrars survive
 # the linker. WIN32 has neither; without /WHOLEARCHIVE, vllm_shared is an empty
-# stub DLL. Drop this file when mudler/vllm.cpp grows an MSVC branch.
+# stub DLL. Drop this file when localai-org/vllm.cpp grows an MSVC branch.
 #
-# mudler/vllm.cpp main currently /WX + C4456 in glm5_next_weights.cpp. CMAKE_COMPILE_WARNING_AS_ERROR=OFF
+# localai-org/vllm.cpp main currently /WX + C4456 in glm5_next_weights.cpp. CMAKE_COMPILE_WARNING_AS_ERROR=OFF
 # does not override their target /WX.
 if(MSVC)
   add_compile_options(/WX- /wd4456)

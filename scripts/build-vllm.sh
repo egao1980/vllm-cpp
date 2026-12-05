@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build mudler/vllm.cpp shared lib into lib/<os>-<arch>/.
+# Build localai-org/vllm.cpp shared lib into lib/<os>-<arch>/.
 # Linux default is CUDA (the published linux/amd64 overlay). CPU is
 # VLLM_CPP_FLAVOR=cpu for local no-GPU boxes only — OCI linux/amd64 is CUDA.
 # Env: VLLM_CPP_REF, VLLM_CPP_FLAVOR=cuda|cpu|mlx,
@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REF="${VLLM_CPP_REF:-main}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
-SRC_URL="https://github.com/mudler/vllm.cpp.git"
+SRC_URL="https://github.com/localai-org/vllm.cpp.git"
 
 uname_s="$(uname -s)"
 uname_m="$(uname -m)"
@@ -66,6 +66,7 @@ BUILD="$ROOT/build/${os}-${arch}-${FLAVOR}"
 
 mkdir -p "$ROOT/build"
 if [[ -d "$SRC/.git" ]]; then
+  git -C "$SRC" remote set-url origin "$SRC_URL"
   git -C "$SRC" fetch --depth 1 origin "$REF"
   git -C "$SRC" checkout --force FETCH_HEAD
 else
