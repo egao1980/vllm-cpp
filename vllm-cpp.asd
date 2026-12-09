@@ -1,7 +1,7 @@
 (defsystem "vllm-cpp"
   :version "0.2.4"
   :description "CFFI + native overlays for localai-org/vllm.cpp (libvllm; linux/amd64 is CUDA)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :defsystem-depends-on ((:version "asdf-native" "0.3.1"))
   :depends-on ("cffi" "trivial-garbage")
